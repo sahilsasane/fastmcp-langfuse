@@ -57,5 +57,4 @@ class LangfuseSettings(BaseSettings):
         )
 
 
-# Singleton -- import this from anywhere
 settings = LangfuseSettings()

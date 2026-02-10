@@ -13,16 +13,12 @@ from typing import Any, Callable, TypeVar
 
 from opentelemetry import trace as otel_trace
 
-from .config import LangfuseConfig
 from ._enrichment import _enrich_current_span, _tag_span_io
+from .config import LangfuseConfig
 
 F = TypeVar("F", bound=Callable[..., Any])
 
-# Maximum length for serialised input/output stored as span attributes.
 _MAX_IO_LEN = 2000
-
-
-# ── Serialisation helpers ─────────────────────────────────────────
 
 
 def _safe_json(obj: Any) -> str:
@@ -42,11 +38,7 @@ def _serialize_args(fn: Callable, args: tuple, kwargs: dict) -> str:
         bound.apply_defaults()
         return _safe_json(dict(bound.arguments))
     except Exception:
-        # Fallback: just dump raw args/kwargs
         return _safe_json({"args": list(args), "kwargs": kwargs})
-
-
-# ── Core wrapper ──────────────────────────────────────────────────
 
 
 def _wrap_handler(fn: F, config: LangfuseConfig) -> F:
@@ -57,9 +49,7 @@ def _wrap_handler(fn: F, config: LangfuseConfig) -> F:
     if asyncio.iscoroutinefunction(fn):
 
         @functools.wraps(fn)
-        async def _async(  # type: ignore[return-value]
-            *args: Any, **kwargs: Any
-        ) -> Any:
+        async def _async(*args: Any, **kwargs: Any) -> Any:
             span = otel_trace.get_current_span()
             _enrich_current_span(config)
             input_json = _serialize_args(fn, args, kwargs)
@@ -68,7 +58,7 @@ def _wrap_handler(fn: F, config: LangfuseConfig) -> F:
             _tag_span_io(span, input=input_json, output=_safe_json(result))
             return result
 
-        return _async  # type: ignore[return-value]
+        return _async
 
     @functools.wraps(fn)
     def _sync(*args: Any, **kwargs: Any) -> Any:
@@ -80,10 +70,7 @@ def _wrap_handler(fn: F, config: LangfuseConfig) -> F:
         _tag_span_io(span, input=input_json, output=_safe_json(result))
         return result
 
-    return _sync  # type: ignore[return-value]
-
-
-# ── Registration patching ─────────────────────────────────────────
+    return _sync
 
 
 def _patch_registration(mcp: Any, method_name: str, config: LangfuseConfig) -> None:

@@ -8,15 +8,14 @@ from __future__ import annotations
 
 from typing import Any
 
+from fastmcp.server.dependencies import get_context
 from opentelemetry import trace as otel_trace
 from opentelemetry.trace import format_trace_id
 
 from .config import LangfuseConfig
 
 
-def _tag_span_io(
-    span: Any, *, input: str, output: str | None = None
-) -> None:
+def _tag_span_io(span: Any, *, input: str, output: str | None = None) -> None:
     """Set Langfuse input/output on both the trace AND observation level."""
     span.set_attribute("langfuse.trace.input", input)
     span.set_attribute("langfuse.observation.input", input)
@@ -49,15 +48,9 @@ def _enrich_current_span(config: LangfuseConfig) -> None:
     # Session & user tracking
     if config.session_tracking:
         try:
-            from fastmcp.server.dependencies import get_context
-
             ctx = get_context()
-            span.set_attribute(
-                "langfuse.session.id", ctx.session_id or "unknown"
-            )
-            span.set_attribute(
-                "langfuse.user.id", ctx.client_id or "anonymous"
-            )
+            span.set_attribute("langfuse.session.id", ctx.session_id or "unknown")
+            span.set_attribute("langfuse.user.id", ctx.client_id or "anonymous")
             span.set_attribute(
                 "langfuse.trace.metadata.transport",
                 str(ctx.transport or "unknown"),
@@ -67,9 +60,8 @@ def _enrich_current_span(config: LangfuseConfig) -> None:
                 ctx.client_id or "anonymous",
             )
         except RuntimeError:
-            pass  # no active context (e.g. called outside request)
+            pass
 
-    # Trace URL
     if config.trace_urls:
         trace_id = format_trace_id(sc.trace_id)
         url = f"{config.base_url}/trace/{trace_id}"

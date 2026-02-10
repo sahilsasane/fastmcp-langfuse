@@ -25,15 +25,12 @@ from __future__ import annotations
 
 from typing import Any
 
+from ._core import F, _patch_registration, _wrap_handler
 from .config import LangfuseConfig
-from ._core import F, _wrap_handler, _patch_registration
 
 __all__ = ["instrument", "langfuse_trace", "LangfuseConfig"]
 
 
-# ── Public API: decorator ─────────────────────────────────────────
-
-# Module-level default config used by the standalone decorator.
 _default_config = LangfuseConfig()
 
 
@@ -51,9 +48,6 @@ def langfuse_trace(fn: F) -> F:
             return "hello"
     """
     return _wrap_handler(fn, _default_config)
-
-
-# ── Public API: instrument ────────────────────────────────────────
 
 
 def instrument(
