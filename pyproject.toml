@@ -1,0 +1,51 @@
+[project]
+name = "fastmcp-langfuse"
+version = "0.1.0"
+description = "Langfuse observability integration for FastMCP v3 servers — one-line setup"
+readme = "README.md"
+license = "MIT"
+authors = [
+    { name = "sahil", email = "sahil.sasane@tmdc.io" },
+]
+requires-python = ">=3.10"
+keywords = ["fastmcp", "langfuse", "opentelemetry", "mcp", "observability", "tracing"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Libraries",
+    "Topic :: System :: Monitoring",
+    "Typing :: Typed",
+]
+dependencies = [
+    "opentelemetry-api>=1.20",
+    "fastmcp>=3.0.0b1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "langfuse>=3.14.1",
+    "pydantic-settings",
+    "python-dotenv>=1.2.1",
+]
+
+[project.urls]
+Homepage = "https://github.com/sahilsasane/fastmcp-langfuse"
+Repository = "https://github.com/sahilsasane/fastmcp-langfuse"
+Issues = "https://github.com/sahilsasane/fastmcp-langfuse/issues"
+
+[build-system]
+requires = ["uv_build>=0.9.8,<0.10.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "langfuse>=3.14.1",
+    "pydantic-settings>=2.12.0",
+    "python-dotenv>=1.2.1",
+]
