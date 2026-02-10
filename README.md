@@ -1,6 +1,6 @@
 # fastmcp-langfuse
 
-Langfuse observability integration for [FastMCP v3](https://gofastmcp.com) servers -- one-line setup.
+Plug Langfuse observability into any [FastMCP v3](https://gofastmcp.com) server. One function call, zero boilerplate.
 
 ```python
 from langfuse import get_client
@@ -13,11 +13,11 @@ mcp = FastMCP("My Server")
 instrument(mcp)
 
 @mcp.tool()
-def anything(x: str) -> str:   # fully traced
+def anything(x: str) -> str:   # fully traced, just like that
     return "hello"
 ```
 
-Three imports, one `instrument()` call. Every tool, resource, and prompt gets automatic Langfuse enrichment.
+Three imports, one `instrument()` call. Vibecode the rest -- every tool, resource, and prompt gets session tracking, I/O capture, environment tags, and trace URLs automatically.
 
 ## Install
 
@@ -27,128 +27,72 @@ pip install fastmcp-langfuse
 uv add fastmcp-langfuse
 ```
 
-> **Note**: You also need `langfuse` installed in your project (the library sets OTel span attributes that the Langfuse SDK exports, but doesn't import `langfuse` itself).
+You'll also need `langfuse` in your project -- this library sets the right OTel span attributes that the Langfuse SDK picks up, but doesn't import it directly.
 
-## What it does
+## What you get for free
 
-For every `@mcp.tool()`, `@mcp.resource()`, and `@mcp.prompt()` registered after `instrument(mcp)`:
+Once you call `instrument(mcp)`, every handler registered after it gets:
 
-- **Input/output capture** -- serialises function arguments as input and return value as output on both the trace and observation level
-- **Session & user tracking** -- sets `langfuse.session.id` and `langfuse.user.id` from FastMCP's request context
-- **Environment & release** -- tags `langfuse.environment` and `langfuse.release`
-- **Trace URLs** -- prints clickable Langfuse trace URLs to the server console
+- **Input/output** -- function args serialised as input, return value as output
+- **Session & user tracking** -- `session_id` and `client_id` from FastMCP context
+- **Environment & release tags** -- tag your traces with `production`, `staging`, etc.
+- **Trace URLs** -- clickable Langfuse links printed to your console
 
-## Configuration
+No decorators on every handler. No manual span enrichment. Just works.
 
-### Option A: keyword arguments
+## Configure it
 
-```python
-instrument(
-    mcp,
-    environment="production",
-    release="v1.2.3",
-    session_tracking=True,
-    trace_urls=False,
-    base_url="https://cloud.langfuse.com",
-)
-```
-
-### Option B: config object
+Pass kwargs directly or use a config object -- whatever feels right:
 
 ```python
+# kwargs
+instrument(mcp, environment="production", release="v1.2.3", trace_urls=False)
+
+# or config object
 from fastmcp_langfuse import LangfuseConfig
 
-config = LangfuseConfig(
-    environment="production",
-    release="v1.2.3",
-    trace_urls=False,
-)
-instrument(mcp, config=config)
+instrument(mcp, config=LangfuseConfig(environment="production"))
 ```
 
-### `LangfuseConfig` fields
+| Field              | Type   | Default                      | What it does                              |
+|--------------------|--------|------------------------------|-------------------------------------------|
+| `environment`      | `str`  | `""`                         | Tags `langfuse.environment` on every span |
+| `release`          | `str`  | `""`                         | Tags `langfuse.release` on every span     |
+| `session_tracking` | `bool` | `True`                       | Sets session/user IDs from FastMCP context|
+| `trace_urls`       | `bool` | `True`                       | Prints Langfuse trace URLs to console     |
+| `base_url`         | `str`  | `https://cloud.langfuse.com` | Your Langfuse instance URL                |
 
-| Field              | Type   | Default                         | Description                                          |
-|--------------------|--------|---------------------------------|------------------------------------------------------|
-| `environment`      | `str`  | `""`                            | Value for `langfuse.environment` span attribute       |
-| `release`          | `str`  | `""`                            | Value for `langfuse.release` span attribute           |
-| `session_tracking` | `bool` | `True`                          | Set session/user IDs from FastMCP context             |
-| `trace_urls`       | `bool` | `True`                          | Print Langfuse trace URLs to console                  |
-| `base_url`         | `str`  | `https://cloud.langfuse.com`    | Langfuse instance URL (for building trace links)      |
+## Need more control?
 
-## Fine-grained control with `@langfuse_trace`
-
-For handlers that need opt-in tracing (e.g., registered before `instrument()`), use the decorator directly:
+Use `@langfuse_trace` on individual handlers instead of (or alongside) `instrument()`:
 
 ```python
 from fastmcp_langfuse import langfuse_trace
 
 @mcp.tool()
 @langfuse_trace
-def my_tool(x: str) -> str:
-    return "hello"
+def special_tool(x: str) -> str:
+    return "traced with the decorator"
 ```
 
-Both `instrument()` and `@langfuse_trace` share the same core wrapping logic.
+Same enrichment, just explicit.
 
-## How it works
+## How it works under the hood
 
-```
-FastMCP auto-creates OTel spans
-        |
-        v
-fastmcp_langfuse wrapper (_wrap_handler)
-    1. Gets the current OTel span
-    2. Enriches it (session, env, release, trace URL)
-    3. Serialises function args as input
-    4. Calls the original handler
-    5. Serialises the return value as output
-        |
-        v
-Langfuse SDK exports enriched spans to Langfuse
-```
+FastMCP auto-creates OTel spans for every tool/resource/prompt call. This library wraps your handlers to enrich those spans with Langfuse-specific attributes (`langfuse.session.id`, `langfuse.trace.input`, etc.) that the Langfuse SDK recognises when exporting.
 
-The library only depends on `opentelemetry-api` and `fastmcp`. It sets Langfuse-specific span attributes (`langfuse.session.id`, `langfuse.trace.input`, etc.) that the Langfuse SDK recognises when exporting -- it never imports `langfuse` directly.
+The library only depends on `opentelemetry-api` and `fastmcp`. Lightweight, no opinions about your config management.
 
 ## Examples
 
-The `examples/` directory contains a full working demo:
+Check out `examples/` for a full working demo with tools, resources, prompts, cost tracking, user feedback, and distributed tracing. It uses `pydantic-settings` to bridge env vars to `LangfuseConfig` -- but that's just one way to do it, bring your own config however you want.
 
 ```bash
-cd examples
-cp .env.example .env
-# edit .env with your LANGFUSE_PUBLIC_KEY and LANGFUSE_SECRET_KEY
+cd examples && cp .env.example .env
+# add your LANGFUSE_PUBLIC_KEY and LANGFUSE_SECRET_KEY
 
-# Install dev deps (langfuse, pydantic-settings, python-dotenv)
-uv add --dev langfuse pydantic-settings python-dotenv
-
-# Start server
-uv run python examples/server.py
-
-# In another terminal -- run the test client
-uv run python examples/client.py
-
-# Optional -- run benchmarks
-uv run python examples/benchmark.py
-```
-
-The example `settings.py` shows how to bridge **pydantic-settings** with `LangfuseConfig`:
-
-```python
-from fastmcp_langfuse import LangfuseConfig
-
-class LangfuseSettings(BaseSettings):
-    environment: str = "development"
-    # ... other fields ...
-
-    def to_langfuse_config(self) -> LangfuseConfig:
-        return LangfuseConfig(
-            environment=self.environment,
-            release=self.release,
-            session_tracking=self.session_tracking,
-            trace_urls=self.trace_urls,
-            base_url=self.base_url,
-        )
+uv run python examples/server.py   # terminal 1
+uv run python examples/client.py   # terminal 2
 ```
 
 ## License
