@@ -53,9 +53,9 @@ def _wrap_handler(fn: F, config: LangfuseConfig) -> F:
             span = otel_trace.get_current_span()
             _enrich_current_span(config)
             input_json = _serialize_args(fn, args, kwargs)
-            _tag_span_io(span, input=input_json)
+            _tag_span_io(span, input_data=input_json)
             result = await fn(*args, **kwargs)
-            _tag_span_io(span, input=input_json, output=_safe_json(result))
+            _tag_span_io(span, input_data=input_json, output_data=_safe_json(result))
             return result
 
         return _async
@@ -65,9 +65,9 @@ def _wrap_handler(fn: F, config: LangfuseConfig) -> F:
         span = otel_trace.get_current_span()
         _enrich_current_span(config)
         input_json = _serialize_args(fn, args, kwargs)
-        _tag_span_io(span, input=input_json)
+        _tag_span_io(span, input_data=input_json)
         result = fn(*args, **kwargs)
-        _tag_span_io(span, input=input_json, output=_safe_json(result))
+        _tag_span_io(span, input_data=input_json, output_data=_safe_json(result))
         return result
 
     return _sync

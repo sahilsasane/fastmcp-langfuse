@@ -15,13 +15,16 @@ from opentelemetry.trace import format_trace_id
 from .config import LangfuseConfig
 
 
-def _tag_span_io(span: Any, *, input: str, output: str | None = None) -> None:
+def _tag_span_io(
+    span: Any, *, input_data: str | None = None, output_data: str | None = None
+) -> None:
     """Set Langfuse input/output on both the trace AND observation level."""
-    span.set_attribute("langfuse.trace.input", input)
-    span.set_attribute("langfuse.observation.input", input)
-    if output is not None:
-        span.set_attribute("langfuse.trace.output", output)
-        span.set_attribute("langfuse.observation.output", output)
+    if input_data is not None:
+        span.set_attribute("langfuse.trace.input", input_data)
+        span.set_attribute("langfuse.observation.input", input_data)
+    if output_data is not None:
+        span.set_attribute("langfuse.trace.output", output_data)
+        span.set_attribute("langfuse.observation.output", output_data)
 
 
 def _enrich_current_span(config: LangfuseConfig) -> None:
